@@ -4,6 +4,7 @@ pub use self::printer_profile::{PrinterConnectionData, PrinterProfile, PrinterPr
 mod printer_model;
 mod printer_profile;
 
+use crate::Justification;
 use crate::{
     Error, EscposImage, Formatter, Instruction, PrintData,
     command::{Command, Font},
@@ -232,6 +233,25 @@ impl Printer {
     pub fn println<T: Into<String>>(&self, content: T) -> Result<(), Error> {
         let feed = content.into() + "\n";
         self.print(&feed)
+    }
+
+    /// Print text with a given justification
+    pub fn print_justified<T: Into<String>>(
+        &self,
+        content: T,
+        justification: Justification,
+    ) -> Result<(), Error> {
+        self.print(self.formatter.justify_text(content.into(), justification)?)
+    }
+
+    /// Print text with a given justification and a new line at the end
+    pub fn println_justified<T: Into<String>>(
+        &self,
+        content: T,
+        justification: Justification,
+    ) -> Result<(), Error> {
+        self.print(self.formatter.justify_text(content.into(), justification)?)?;
+        self.jump(1)
     }
 
     /// Sets the current printing font.
