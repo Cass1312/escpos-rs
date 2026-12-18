@@ -212,13 +212,11 @@ impl Printer {
             self.formatter.space_split(content.into())
         } else {
             self.formatter.split(content.into())
-        };
-
-        let content = content
-            .split('\n')
-            .flat_map(|line| self.formatter.justify_text(line, justification))
-            .collect::<Vec<String>>()
-            .concat();
+        }
+        .iter()
+        .flat_map(|line| self.formatter.justify_text(line, justification))
+        .collect::<Vec<String>>()
+        .join("\n");
 
         match self.printer_connection {
             PrinterConnection::Usb { .. } => {

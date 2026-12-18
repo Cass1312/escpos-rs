@@ -1,3 +1,5 @@
+use serde::Serialize;
+
 use crate::Error;
 use crate::Justification;
 
@@ -84,95 +86,73 @@ impl Formatter {
     ///
     /// let formatter = Formatter::new(16);
     /// let res = formatter.space_split("Sentence with two lines.");
-    /// assert_eq!("Sentence with\ntwo lines.", res.as_str());
+    /// assert_eq!(vec!["Sentence with", "two lines."], res);
     /// ```
-    pub fn space_split<A: AsRef<str>>(&self, source: A) -> String {
-        let mut result = source
-            .as_ref()
-            .split("\n")
-            .map(|line| {
-                // Now, for each line, we split it into words.
-                let mut current_line = String::new();
-                let mut broken_lines = Vec::new();
-                for word in line.split_whitespace() {
-                    let num_chars = word.chars().count();
-                    // The one being added marks the space
-                    if current_line.len() + num_chars + 1 < self.width.into() {
-                        // Easy to add to the current line, the conditional if is for the first word of them all.
-                        current_line +=
-                            &format!("{}{}", if current_line.is_empty() { "" } else { " " }, word);
-                    } else {
-                        // We have to terminate the current line, in case it contains something
-                        if !current_line.is_empty() {
-                            broken_lines.push(current_line.clone());
-                        }
-                        if num_chars < self.width.into() {
-                            // We start the next line with the current word
-                            current_line = word.to_string();
-                        } else {
-                            // We use a char iterator to split this into lines
-                            let mut chars = word.chars();
-                            let mut word_fragment: String =
-                                chars.by_ref().take(self.width.into()).collect();
-                            broken_lines.push(word_fragment.clone());
-                            while !word_fragment.is_empty() {
-                                word_fragment = chars.by_ref().take(self.width.into()).collect();
-                                broken_lines.push(word_fragment.clone());
-                            }
-                        }
+    pub fn space_split<A: AsRef<str>>(&self, source: A) -> Vec<String> {
+        let mut result: Vec<String> = vec![];
+
+        for line in source.as_ref().split("\n") {
+            let mut remaining_line = line;
+
+            while remaining_line.chars().count() > self.width.into() {
+                let mut split_location = self.width.into();
+
+                // Ideally I'd like this to iterate backwards for performace but this works
+                for (idx, char) in remaining_line.chars().enumerate() {
+                    if char.is_whitespace() && idx < split_location {
+                        split_location = idx;
                     }
                 }
-                if !current_line.is_empty() {
-                    broken_lines.push(current_line);
-                }
-                broken_lines.join("\n")
-            })
-            .collect::<Vec<_>>()
-            .join("");
-        // If the last character is a new line, we need to add it back in
-        if let Some(last_char) = source.as_ref().chars().last() {
-            if last_char == '\n' {
-                result += "\n";
+
+                let split = remaining_line.split_at(split_location);
+                result.push(split.0.into());
+                remaining_line = split.1.trim_prefix(" ");
             }
+
+            result.push(remaining_line.into());
         }
-        result
-    }
 
-    /// Splits a string at any point, according to the given width
-    ///
-    /// Notice that the final line will not contain a new line at the end.
-    pub fn split<A: AsRef<str>>(&self, source: A) -> String {
-        let mut result = source
-            .as_ref()
-            .split("\n")
-            .map(|line| {
-                // Now, for each line, we split it into words.
-                let mut lines = vec![];
-
-                let mut current_line = line;
-
-                while current_line.chars().count() > self.width.into() {
-                    let split = line.split_at(self.width.into());
-                    lines.push(split.0);
-                    current_line = split.1;
-                }
-
-                lines.push(current_line);
-
-                lines.join("\n")
-            })
-            .collect();
-
+        // If the last character is a new line, we need to add it back in
         if source
             .as_ref()
             .chars()
             .last()
             .is_some_and(|char| char == '\n')
         {
-            result += "\n";
+            result.push(String::new());
+        }
+
+        result
+    }
+
+    /// Splits a string at any point, according to the given width
+    ///
+    /// Notice that the final line will not contain a new line at the end.
+    pub fn split<A: AsRef<str>>(&self, source: A) -> Vec<String> {
+        let mut result: Vec<String> = vec![];
+
+        for line in source.as_ref().split("\n") {
+            let mut remaining_line = line;
+
+            while remaining_line.chars().count() > self.width.into() {
+                let split = remaining_line.split_at(self.width.into());
+                result.push(split.0.into());
+                remaining_line = split.1;
+            }
+
+            result.push(remaining_line.into());
         }
 
         // If the last character is a new line, we need to add it back in
+        if source
+            .as_ref()
+            .chars()
+            .last()
+            .is_some_and(|char| char == '\n')
+        {
+            result.push(String::new());
+        }
+
         result
     }
 
