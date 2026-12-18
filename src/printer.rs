@@ -203,15 +203,23 @@ impl Printer {
         self.raw(&content)
     }
 
-    /// Print some text.
-    ///
-    /// By default, lines will break when the text exceeds the current font's width. If you want to break lines with whitespaces, according to the width, you can use the [set_space_split](Printer::set_space_split) function.
-    pub fn print<T: Into<String>>(&self, content: T) -> Result<(), Error> {
+    fn print_with_formatting<T: Into<String>>(
+        &self,
+        content: T,
+        justification: Justification,
+    ) -> Result<(), Error> {
         let content = if self.space_split {
             self.formatter.space_split(content.into())
         } else {
-            content.into()
+            self.formatter.split(content.into())
         };
+
+        let content = content
+            .split('\n')
+            .flat_map(|line| self.formatter.justify_text(line, justification))
+            .collect::<Vec<String>>()
+            .concat();
+
         match self.printer_connection {
             PrinterConnection::Usb { .. } => {
                 let feed = content
@@ -227,12 +235,19 @@ impl Printer {
         }
     }
 
+    /// Print some text.
+    ///
+    /// By default, lines will break when the text exceeds the current font's width. If you want to break lines with whitespaces, according to the width, you can use the [set_space_split](Printer::set_space_split) function.
+    pub fn print<T: Into<String>>(&self, content: T) -> Result<(), Error> {
+        self.print_with_formatting(content, Justification::Left)
+    }
+
     /// Print some text, with a newline at the end.
     ///
     /// By default, lines will break when the text exceeds the current font's width. If you want to break lines with whitespaces, according to the width, you can use the [set_space_split](Printer::set_space_split) function.
     pub fn println<T: Into<String>>(&self, content: T) -> Result<(), Error> {
-        let feed = content.into() + "\n";
-        self.print(&feed)
+        self.print(content.into())?;
+        self.jump(1)
     }
 
     /// Print text with a given justification
@@ -241,7 +256,7 @@ impl Printer {
         content: T,
         justification: Justification,
     ) -> Result<(), Error> {
-        self.print(self.formatter.justify_text(content.into(), justification)?)
+        self.print_with_formatting(content.into(), justification)
     }
 
     /// Print text with a given justification and a new line at the end

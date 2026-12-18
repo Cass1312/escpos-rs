@@ -138,6 +138,44 @@ impl Formatter {
         result
     }
 
+    /// Splits a string at any point, according to the given width
+    ///
+    /// Notice that the final line will not contain a new line at the end.
+    pub fn split<A: AsRef<str>>(&self, source: A) -> String {
+        let mut result = source
+            .as_ref()
+            .split("\n")
+            .map(|line| {
+                // Now, for each line, we split it into words.
+                let mut lines = vec![];
+
+                let mut current_line = line;
+
+                while current_line.chars().count() > self.width.into() {
+                    let split = line.split_at(self.width.into());
+                    lines.push(split.0);
+                    current_line = split.1;
+                }
+
+                lines.push(current_line);
+
+                lines.join("\n")
+            })
+            .collect();
+
+        if source
+            .as_ref()
+            .chars()
+            .last()
+            .is_some_and(|char| char == '\n')
+        {
+            result += "\n";
+        }
+
+        // If the last character is a new line, we need to add it back in
+        result
+    }
+
     /// Creates a table with two columns
     ///
     /// In case the headers do not fit with at least one space between, priority will be given to the second header, and the last remaining character from the first header will be replaced by a dot. If the second header would need to be shortened to less than 3 characters, then the first header will now also be truncated, with the same dot replacing the last charcater from the remaining part of the first header.
@@ -389,24 +427,20 @@ impl Formatter {
         content: T,
         justification: Justification,
     ) -> Result<String, Error> {
+        let width = self.width as usize;
         let content = content.into();
 
-        if content.len() > self.width as usize {
+        if content.len() > width {
             return Err(Error::ExceededWidth(content));
         }
 
         Ok(match justification {
             Justification::Left => content,
             Justification::Center => {
-                // The extra 1 + is just because the printer doesn't quite reach the end of the paper,
-                // so it looks more centered when shifted over by 1
-                std::iter::repeat_n(' ', 1 + ((self.width as usize - content.len()) / 2))
-                    .collect::<String>()
-                    + &content
+                std::iter::repeat_n(' ', (width - content.len()) / 2).collect::<String>() + &content
             }
             Justification::Right => {
-                std::iter::repeat_n(' ', self.width as usize - content.len()).collect::<String>()
-                    + &content
+                std::iter::repeat_n(' ', width - content.len()).collect::<String>() + &content
             }
         })
     }
