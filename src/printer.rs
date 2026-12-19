@@ -32,11 +32,11 @@ enum PrinterConnection {
     Terminal,
 }
 
-/// Main escpos-rs structure
+/// Main escpos-usb structure
 ///
 /// The printer represents the thermal printer connected to the computer.
 /// ```rust,no_run
-/// use escpos_rs::{Printer, PrinterModel};
+/// use escpos_usb::{Printer, PrinterModel};
 ///
 /// let printer = match Printer::new(PrinterModel::TMT20.usb_profile()) {
 ///     Ok(maybe_printer) => match maybe_printer {
@@ -117,7 +117,7 @@ impl Printer {
                         // Now we continue opening the device
 
                         match device.open() {
-                            Ok(mut dh) => {
+                            Ok(dh) => {
                                 if let Ok(active) = dh.kernel_driver_active(0) {
                                     if active {
                                         // The kernel is active, we have to detach it
@@ -355,11 +355,11 @@ impl Printer {
     ///
     /// As simple as it sounds
     /// ```rust,no_run
-    /// use escpos_rs::{Printer,PrinterProfile};
+    /// use escpos_usb::{Printer,PrinterProfile};
     /// let printer_profile = PrinterProfile::usb_builder(0x0001, 0x0001).build();
     /// let printer = Printer::new(printer_profile).unwrap().unwrap();
     /// printer.raw(&[0x01, 0x02])?;
-    /// # Ok::<(), escpos_rs::Error>(())
+    /// # Ok::<(), escpos_usb::Error>(())
     /// ```
     pub fn raw<A: AsRef<[u8]>>(&self, bytes: A) -> Result<(), Error> {
         match &self.printer_connection {

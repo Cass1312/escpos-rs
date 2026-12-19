@@ -50,7 +50,7 @@ impl PrintDataBuilder {
     /// Replacement strings are a simple pattern matching replacement, where all matching instances of `target` get replaces by `replacement`
     ///
     /// ```rust
-    /// # use escpos_rs::PrintDataBuilder;
+    /// # use escpos_usb::PrintDataBuilder;
     /// let print_data = PrintDataBuilder::new()
     ///     // Instances of "%name%" will get replaced with "Carlos"
     ///     .replacement("%name%", "Carlos")
